@@ -237,12 +237,16 @@
 
 .auth-tab {
   min-height: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   border-radius: 7px;
   color: #7d8781;
   background: transparent;
   font-size: 11px;
   font-weight: 600;
+  text-decoration: none;
   transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
 }
 
@@ -634,16 +638,6 @@
   color: #3e5148;
   font-weight: 600;
   text-overflow: ellipsis;
-}
-
-.connection-note {
-  margin: 17px 0 0;
-  color: #929d96;
-  font-size: 9px;
-}
-
-.connection-note code {
-  color: #6d7e74;
 }
 
 @media (max-width: 850px) {
