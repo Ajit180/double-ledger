@@ -10,9 +10,14 @@ const errorHandler = require("./middlewares/error-handler");
 const AppError = require("./utils/app-error");
 
 const app = express();
+const allowedOrigins = [
+  env.CLIENT_ORIGIN,
+  "http://localhost:5173",
+  "https://double-ledger.vercel.app",
+].map((origin) => new URL(origin).origin);
 
 app.use(helmet());
-app.use(cors({ origin: env.CLIENT_ORIGIN }));
+app.use(cors({ origin: allowedOrigins }));
 app.use(express.json({ limit: "16kb" }));
 app.use(
   pinoHttp({

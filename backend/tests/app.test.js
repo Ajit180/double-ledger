@@ -19,6 +19,16 @@ describe("API setup", () => {
     expect(response.headers["x-request-id"]).toBeTruthy();
   });
 
+  test("allows the deployed frontend origin", async () => {
+    const response = await request(app)
+      .get("/api/v1/health")
+      .set("Origin", "https://double-ledger.vercel.app");
+
+    expect(response.headers["access-control-allow-origin"]).toBe(
+      "https://double-ledger.vercel.app",
+    );
+  });
+
   test("returns the standard error envelope for invalid registration input", async () => {
     const response = await request(app)
       .post("/api/v1/auth/register")
