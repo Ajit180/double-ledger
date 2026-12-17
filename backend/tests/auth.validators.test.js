@@ -1,4 +1,4 @@
-const { loginSchema, registerSchema } = require("../src/validators/auth.validators");
+const { loginSchema, registerSchema } = require("../validators/auth.validators");
 
 describe("authentication request validation", () => {
   test("normalizes registration name and email", () => {

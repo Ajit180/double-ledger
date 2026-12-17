@@ -4,7 +4,7 @@ process.env.JWT_REFRESH_SECRET = "b".repeat(32);
 process.env.NODE_ENV = "test";
 
 const request = require("supertest");
-const app = require("../src/app");
+const app = require("../app");
 
 describe("API setup", () => {
   test("serves a health response with a request id", async () => {

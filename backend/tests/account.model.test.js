@@ -1,4 +1,4 @@
-const Account = require("../src/models/account.model");
+const Account = require("../models/account.model");
 
 describe("Account balance validation", () => {
   test("permits a negative balance only for the SYSTEM account", async () => {
