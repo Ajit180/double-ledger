@@ -1,9 +1,7 @@
 const bcrypt = require("bcrypt");
 const crypto = require("node:crypto");
 const jwt = require("jsonwebtoken");
-const mongoose = require("mongoose");
-const Account = require("../models/account.model");
-const User = require("../models/user.model");
+const prisma = require("../lib/prisma");
 const env = require("../config/env");
 const AppError = require("../utils/app-error");
 
@@ -31,32 +29,26 @@ function publicUser(user) {
 
 async function register(req, res) {
   const { name, email, password } = req.body;
-  const session = await mongoose.startSession();
   let createdUser;
 
   try {
-    await session.withTransaction(async () => {
-      const [user] = await User.create(
-        [
-          {
-            name,
-            email: email.toLowerCase(),
-            passwordHash: await bcrypt.hash(password, 12),
-          },
-        ],
-        { session },
-      );
+    createdUser = await prisma.$transaction(async (transaction) => {
+      const user = await transaction.user.create({
+        data: {
+          name,
+          email: email.toLowerCase(),
+          passwordHash: await bcrypt.hash(password, 12),
+        },
+      });
 
-      await Account.create([{ userId: user._id }], { session });
-      createdUser = user;
+      await transaction.account.create({ data: { userId: user.id } });
+      return user;
     });
   } catch (err) {
-    if (err && err.code === 11000) {
+    if (err && err.code === "P2002") {
       throw new AppError(409, "EMAIL_IN_USE", "An account with that email exists");
     }
     throw err;
-  } finally {
-    await session.endSession();
   }
 
   return res
@@ -66,9 +58,16 @@ async function register(req, res) {
 
 async function login(req, res) {
   const { email, password } = req.body;
-  const user = await User.findOne({ email: email.toLowerCase() }).select(
-    "+passwordHash",
-  );
+  const user = await prisma.user.findUnique({
+    where: { email: email.toLowerCase() },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+      passwordHash: true,
+    },
+  });
   const passwordMatches =
     user && (await bcrypt.compare(password, user.passwordHash));
 
@@ -77,8 +76,10 @@ async function login(req, res) {
   }
 
   const tokens = issueTokens(user);
-  user.refreshTokenHash = hashToken(tokens.refreshToken);
-  await user.save();
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { refreshTokenHash: hashToken(tokens.refreshToken) },
+  });
 
   return res
     .status(200)
@@ -99,38 +100,42 @@ async function refresh(req, res) {
   }
 
   const currentHash = hashToken(refreshToken);
-  const user = await User.findOne({
-    _id: payload.sub,
-    refreshTokenHash: currentHash,
-  }).select("+refreshTokenHash");
+  const user = await prisma.user.findFirst({
+    where: { id: payload.sub, refreshTokenHash: currentHash },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      role: true,
+    },
+  });
 
   if (!user || user.role !== payload.role) {
     throw new AppError(401, "UNAUTHORIZED", "Invalid or expired refresh token");
   }
 
   const tokens = issueTokens(user);
-  const updatedUser = await User.findOneAndUpdate(
-    { _id: user._id, refreshTokenHash: currentHash },
-    { $set: { refreshTokenHash: hashToken(tokens.refreshToken) } },
-    { new: true },
-  );
+  const updatedUser = await prisma.user.updateMany({
+    where: { id: user.id, refreshTokenHash: currentHash },
+    data: { refreshTokenHash: hashToken(tokens.refreshToken) },
+  });
 
-  if (!updatedUser) {
+  if (updatedUser.count !== 1) {
     throw new AppError(401, "UNAUTHORIZED", "Refresh token has already been used");
   }
 
   return res.status(200).json({
     success: true,
-    data: { ...tokens, user: publicUser(updatedUser) },
+    data: { ...tokens, user: publicUser(user) },
     error: null,
   });
 }
 
 async function logout(req, res) {
-  await User.updateOne(
-    { _id: req.auth.userId },
-    { $set: { refreshTokenHash: null } },
-  );
+  await prisma.user.updateMany({
+    where: { id: req.auth.userId },
+    data: { refreshTokenHash: null },
+  });
 
   return res.status(200).json({
     success: true,

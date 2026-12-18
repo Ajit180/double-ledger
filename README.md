@@ -535,6 +535,7 @@ cd double-ledger
 ### 2. Backend Setup
 
 ```bash
+cd backend
 npm install
 ```
 
@@ -548,20 +549,25 @@ Example:
 
 ```env
 DATABASE_URL="postgresql://username:password@localhost:5432/double_ledger"
+DIRECT_URL="postgresql://username:password@localhost:5432/double_ledger"
 ```
+
+For Neon, use its pooled connection string for `DATABASE_URL` and its direct (non-pooled) connection string for `DIRECT_URL`. Prisma uses the direct connection for schema migrations.
 
 ### 4. Run Prisma Migrations
 
 After configuring the database:
 
 ```bash
-npx prisma migrate dev
+npm run db:migrate
 ```
 
-Generate the Prisma Client if it is not generated automatically:
+This creates the PostgreSQL schema for the existing user and wallet-account features. It does not copy records from an existing MongoDB database; importing existing data requires a MongoDB export/connection.
+
+Generate the Prisma Client if needed:
 
 ```bash
-npx prisma generate
+npm run db:generate
 ```
 
 ### 5. Start the Backend
@@ -591,18 +597,19 @@ The frontend should now be available at the local development URL shown by your 
 Example configuration:
 
 ```env
-PORT=5000
+PORT=3000
 NODE_ENV=development
 
 DATABASE_URL="postgresql://username:password@localhost:5432/double_ledger"
+DIRECT_URL="postgresql://username:password@localhost:5432/double_ledger"
 
 JWT_ACCESS_SECRET=your_access_secret
 JWT_REFRESH_SECRET=your_refresh_secret
 
-CLIENT_URL=http://localhost:5173
+CLIENT_ORIGIN=http://localhost:5173
 ```
 
-These are example variable names. Keep the names consistent with the backend configuration and `.env.example` in the repository.
+Copy `backend/.env.example` to `backend/.env` and set your PostgreSQL URL and unique JWT secrets.
 
 **Important:** Never commit your actual `.env` file, database credentials, or JWT secrets to GitHub.
 

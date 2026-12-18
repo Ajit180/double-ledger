@@ -1,4 +1,4 @@
-process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/wallet_test?replicaSet=rs0";
+process.env.DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:5432/wallet_test";
 process.env.JWT_ACCESS_SECRET = "a".repeat(32);
 process.env.JWT_REFRESH_SECRET = "b".repeat(32);
 process.env.NODE_ENV = "test";

@@ -1,10 +1,11 @@
-const mongoose = require("mongoose");
-const env = require("./env");
+const prisma = require("../lib/prisma");
 const logger = require("../utils/logger");
 
 async function connectDatabase() {
-  await mongoose.connect(env.MONGODB_URI);
-  logger.info("Connected to MongoDB");
+  await prisma.$connect();
+  logger.info("Connected to PostgreSQL");
 }
+
+connectDatabase.disconnect = () => prisma.$disconnect();
 
 module.exports = connectDatabase;
